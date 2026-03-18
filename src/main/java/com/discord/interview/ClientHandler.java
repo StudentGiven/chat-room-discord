@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import com.discord.interview.models.ChatRoom;
 import com.discord.interview.models.Message;
@@ -19,6 +21,7 @@ public class ClientHandler implements Runnable {
     private User user;
 
     private ChatRoom currentRoom;
+    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
 
     public ClientHandler(Socket socket) {
         this.clientSocket = socket;
@@ -63,13 +66,13 @@ public class ClientHandler implements Runnable {
             // bulk batch write of stale message to some persistence instead of throwing it away - cold data to resume 
             List<Message> lastTenMessages = messages.subList(startIndex, messageCount);
 
-            if (!lastTenMessages.isEmpty()) {
-                out.println("------ Last 10 messages ------");
-                for (Message msg : lastTenMessages) {
-                    out.println(msg.getAuthor().getUsername() + ": " + msg.getContent());
+                if (!lastTenMessages.isEmpty()) {
+                    out.println("------ Last 10 messages ------");
+                    for (Message msg : lastTenMessages) {
+                        out.println("[" + formatTimestamp(msg) + "] " + msg.getAuthor().getUsername() + ": " + msg.getContent());
+                    }
+                    out.println("-----------------------------");
                 }
-                out.println("-----------------------------");
-            }
 
             out.println("Type /help to see a list of commands.");
 
@@ -176,7 +179,7 @@ public class ClientHandler implements Runnable {
                 if (!lastTenMessages.isEmpty()) {
                     out.println("------ Last 10 messages ------");
                     for (Message msg : lastTenMessages) {
-                        out.println(msg.getAuthor().getUsername() + ": " + msg.getContent());
+                        out.println("[" + formatTimestamp(msg) + "] " + msg.getAuthor().getUsername() + ": " + msg.getContent());
                     }
                     out.println("-----------------------------");
                 } else {
@@ -198,11 +201,20 @@ public class ClientHandler implements Runnable {
     private void broadcastMessage(String message) {
         Message chatMessage = new Message(message, user);
         currentRoom.addMessage(chatMessage);
+        String formattedMessage = "[" + formatTimestamp(chatMessage) + "] " + user.getUsername() + ": " + message;
         for (ClientHandler client : ChatServer.getClients()) {
             if (client.currentRoom.equals(currentRoom)) {
-                client.out.println(user.getUsername() + ": " + message);
+                client.out.println(formattedMessage);
             }
         }
+    }
+
+    private String formatTimestamp(Message msg) {
+        LocalDateTime timestamp = msg.getTimestamp();
+        if (timestamp == null) {
+            timestamp = LocalDateTime.now();
+        }
+        return timestamp.format(TIME_FORMATTER);
     }
 
     public User getUser() {
