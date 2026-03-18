@@ -1,0 +1,506 @@
+OpenAI Codex v0.106.0 (research preview)
+--------
+workdir: /Users/given/IdeaProjects/DiscordInterviewPrep
+model: gpt-5.3-codex
+provider: openai
+approval: never
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 019ca59f-dd89-7953-9fc3-97b08674a17e
+--------
+user
+Analyze the project and explain the architecture. Do not modify.
+mcp startup: no servers
+
+thinking
+**Planning initial repo inspection**
+codex
+I’ll inspect the repository structure and key source files, then map out the architecture (modules, data flow, and integration points) without making changes. I’m starting with a quick inventory of files and build configuration.
+exec
+/bin/zsh -lc "find . -maxdepth 3 -name 'AGENTS.md' -o -name 'README*' -o -name 'build.gradle*' -o -name 'pom.xml' -o -name 'settings.gradle*' -o -name '*.iml'" in /Users/given/IdeaProjects/DiscordInterviewPrepexec
+/bin/zsh -lc 'pwd && ls -la' in /Users/given/IdeaProjects/DiscordInterviewPrepexec
+/bin/zsh -lc 'rg --files' in /Users/given/IdeaProjects/DiscordInterviewPrep succeeded in 51ms:
+./pom.xml
+ succeeded in 51ms:
+/Users/given/IdeaProjects/DiscordInterviewPrep
+total 32
+drwxr-xr-x  13 given  staff  416 Feb 28 10:55 .
+drwxr-xr-x  10 given  staff  320 Oct 28 19:25 ..
+drwxr-xr-x  13 given  staff  416 Feb 28 09:15 .git
+-rw-r--r--   1 given  staff  490 Oct 28 19:25 .gitignore
+drwxr-xr-x  10 given  staff  320 Feb 28 09:02 .idea
+drwxr-xr-x   3 given  staff   96 Oct 29 12:17 data
+-rw-r--r--   1 given  staff  697 Feb 28 11:00 output.txt
+-rw-r--r--   1 given  staff  634 Oct 29 12:07 pom.xml
+-rw-r--r--   1 given  staff    0 Oct 28 19:37 received_file.txt
+-rwxr-xr-x   1 given  staff    0 Oct 29 11:34 run.sh
+-rw-r--r--   1 given  staff   42 Oct 28 19:35 sample.txt
+drwxr-xr-x   4 given  staff  128 Oct 28 19:25 src
+drwxr-xr-x   4 given  staff  128 Oct 28 19:25 target
+ succeeded in 51ms:
+src/main/java/com/discord/interview/ChatServer.java
+src/main/java/com/discord/interview/Main.java
+src/main/java/com/discord/interview/ClientHandler.java
+src/main/java/com/discord/interview/DataManager.java
+src/main/java/com/discord/interview/models/User.java
+src/main/java/com/discord/interview/models/ChatRoom.java
+src/main/java/com/discord/interview/models/Message.java
+src/main/java/com/discord/interview/ChatClient.java
+sample.txt
+output.txt
+data/chat_rooms.dat
+received_file.txt
+run.sh
+pom.xml
+
+thinking
+**Planning key file review**
+codex
+I found a small Maven Java codebase with server/client classes and model/data components. Next I’ll read the core Java files to reconstruct runtime flow and responsibilities.
+exec
+/bin/zsh -lc "sed -n '1,260p' src/main/java/com/discord/interview/Main.java" in /Users/given/IdeaProjects/DiscordInterviewPrepexec
+/bin/zsh -lc "sed -n '1,220p' pom.xml" in /Users/given/IdeaProjects/DiscordInterviewPrepexec
+/bin/zsh -lc "sed -n '1,320p' src/main/java/com/discord/interview/ChatServer.java" in /Users/given/IdeaProjects/DiscordInterviewPrep succeeded in 52ms:
+package com.discord.interview;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello world!!");
+    }
+}
+ succeeded in 52ms:
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.discord.interview</groupId>
+    <artifactId>discord-chat</artifactId>
+    <version>1.0-SNAPSHOT</version>
+
+    <properties>
+        <maven.compiler.source>1.8</maven.compiler.source>
+        <maven.compiler.target>1.8</maven.compiler.target>
+    </properties>
+
+    <dependencies>
+        <!-- Add your dependencies here -->
+    </dependencies>
+</project>
+ succeeded in 52ms:
+package com.discord.interview;
+
+import java.io.IOException;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.util.ArrayList;
+import java.util.List;
+import com.discord.interview.models.ChatRoom;
+
+public class ChatServer {
+
+    private static final int PORT = 12345;
+    private static List<ClientHandler> clients = new ArrayList<>();
+
+    private static List<ChatRoom> chatRooms = new ArrayList<>();
+
+    public static void main(String[] args) throws IOException {
+        chatRooms = DataManager.loadData();
+        if (chatRooms.isEmpty()) {
+            chatRooms.add(new ChatRoom("general"));
+
+thinking
+**Identifying required files**
+codex
+I’ve confirmed the app entrypoint for real runtime is `ChatServer` (not `Main`). I’m now reading handler, client, persistence, and model classes to map command protocol and state management.
+exec
+/bin/zsh -lc "sed -n '1,360p' src/main/java/com/discord/interview/ClientHandler.java" in /Users/given/IdeaProjects/DiscordInterviewPrepexec
+/bin/zsh -lc "sed -n '1,320p' src/main/java/com/discord/interview/DataManager.java" in /Users/given/IdeaProjects/DiscordInterviewPrepexec
+/bin/zsh -lc "sed -n '1,360p' src/main/java/com/discord/interview/ChatClient.java" in /Users/given/IdeaProjects/DiscordInterviewPrep succeeded in 52ms:
+package com.discord.interview;
+
+import java.io.*;
+import java.util.ArrayList;
+import java.util.List;
+import com.discord.interview.models.ChatRoom;
+
+public class DataManager {
+
+    private static final String CHAT_ROOMS_FILE = "data/chat_rooms.dat";
+
+    public static void saveData(List<ChatRoom> chatRooms) {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(CHAT_ROOMS_FILE))) {
+            oos.writeObject(chatRooms);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static List<ChatRoom> loadData() {
+ succeeded in 52ms:
+package com.discord.interview;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.net.Socket;
+
+public class ChatClient {
+
+    private static final String SERVER_ADDRESS = "localhost";
+    private static final int SERVER_PORT = 12345;
+
+    public static void main(String[] args) throws IOException {
+        Socket socket = new Socket(SERVER_ADDRESS, SERVER_PORT);
+        System.out.println("Connected to the chat server");
+
+        BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+        PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+        BufferedReader consoleReader = new BufferedReader(new InputStreamReader(System.in));
+ succeeded in 52ms:
+package com.discord.interview;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.net.Socket;
+import java.util.List;
+import com.discord.interview.models.ChatRoom;
+import com.discord.interview.models.Message;
+import com.discord.interview.models.User;
+
+public class ClientHandler implements Runnable {
+
+    private Socket clientSocket;
+    private BufferedReader in;
+    private PrintWriter out;
+
+    private User user;
+
+
+thinking
+**Identifying missing models**
+exec
+/bin/zsh -lc "sed -n '1,260p' src/main/java/com/discord/interview/models/User.java" in /Users/given/IdeaProjects/DiscordInterviewPrepexec
+/bin/zsh -lc "sed -n '1,220p' src/main/java/com/discord/interview/models/Message.java" in /Users/given/IdeaProjects/DiscordInterviewPrepexec
+/bin/zsh -lc "sed -n '1,320p' src/main/java/com/discord/interview/models/ChatRoom.java" in /Users/given/IdeaProjects/DiscordInterviewPrep succeeded in 52ms:
+package com.discord.interview.models;
+
+import java.io.Serializable;
+
+public class User implements Serializable {
+
+    private String username;
+
+    private String lastChatRoom;
+
+    public User(String username) {
+        this.username = username;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+ succeeded in 50ms:
+package com.discord.interview.models;
+
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ChatRoom implements Serializable {
+
+    private String name;
+    private List<User> users;
+    private List<Message> messages;
+
+    public ChatRoom(String name) {
+        this.name = name;
+        this.users = new ArrayList<>();
+        this.messages = new ArrayList<>();
+    }
+
+    public String getName() {
+        return name;
+ succeeded in 51ms:
+package com.discord.interview.models;
+
+import java.io.Serializable;
+import java.time.LocalDateTime;
+
+public class Message implements Serializable {
+
+    private String content;
+    private User author;
+    private transient LocalDateTime timestamp;
+
+    public Message(String content, User author) {
+        this.content = content;
+        this.author = author;
+        this.timestamp = LocalDateTime.now();
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+thinking
+**Planning architecture analysis**
+codex
+I now have the full code layout. I’m grabbing line-numbered views of the key classes so the architecture explanation can point to exact implementation points.
+exec
+/bin/zsh -lc "nl -ba src/main/java/com/discord/interview/ChatServer.java | sed -n '1,240p'" in /Users/given/IdeaProjects/DiscordInterviewPrepexec
+/bin/zsh -lc "nl -ba src/main/java/com/discord/interview/ClientHandler.java | sed -n '1,340p'" in /Users/given/IdeaProjects/DiscordInterviewPrepexec
+/bin/zsh -lc "nl -ba src/main/java/com/discord/interview/DataManager.java | sed -n '1,220p'" in /Users/given/IdeaProjects/DiscordInterviewPrepexec
+/bin/zsh -lc "nl -ba src/main/java/com/discord/interview/models/ChatRoom.java | sed -n '1,220p'" in /Users/given/IdeaProjects/DiscordInterviewPrep succeeded in 52ms:
+     1	package com.discord.interview;
+     2	
+     3	import java.io.IOException;
+     4	import java.net.ServerSocket;
+     5	import java.net.Socket;
+     6	import java.util.ArrayList;
+     7	import java.util.List;
+     8	import com.discord.interview.models.ChatRoom;
+     9	
+    10	public class ChatServer {
+    11	
+    12	    private static final int PORT = 12345;
+    13	    private static List<ClientHandler> clients = new ArrayList<>();
+    14	
+    15	    private static List<ChatRoom> chatRooms = new ArrayList<>();
+    16	
+    17	    public static void main(String[] args) throws IOException {
+    18	        chatRooms = DataManager.loadData();
+    19	        if (chatRooms.isEmpty()) {
+    20	            chatRooms.add(new ChatRoom("general"));
+ succeeded in 52ms:
+     1	package com.discord.interview;
+     2	
+     3	import java.io.BufferedReader;
+     4	import java.io.IOException;
+     5	import java.io.InputStreamReader;
+     6	import java.io.PrintWriter;
+     7	import java.net.Socket;
+     8	import java.util.List;
+     9	import com.discord.interview.models.ChatRoom;
+    10	import com.discord.interview.models.Message;
+    11	import com.discord.interview.models.User;
+    12	
+    13	public class ClientHandler implements Runnable {
+    14	
+    15	    private Socket clientSocket;
+    16	    private BufferedReader in;
+    17	    private PrintWriter out;
+    18	
+    19	    private User user;
+    20	
+ succeeded in 51ms:
+     1	package com.discord.interview;
+     2	
+     3	import java.io.*;
+     4	import java.util.ArrayList;
+     5	import java.util.List;
+     6	import com.discord.interview.models.ChatRoom;
+     7	
+     8	public class DataManager {
+     9	
+    10	    private static final String CHAT_ROOMS_FILE = "data/chat_rooms.dat";
+    11	
+    12	    public static void saveData(List<ChatRoom> chatRooms) {
+    13	        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(CHAT_ROOMS_FILE))) {
+    14	            oos.writeObject(chatRooms);
+    15	        } catch (IOException e) {
+    16	            e.printStackTrace();
+    17	        }
+    18	    }
+    19	
+    20	    public static List<ChatRoom> loadData() {
+ succeeded in 51ms:
+     1	package com.discord.interview.models;
+     2	
+     3	import java.io.Serializable;
+     4	import java.util.ArrayList;
+     5	import java.util.List;
+     6	
+     7	public class ChatRoom implements Serializable {
+     8	
+     9	    private String name;
+    10	    private List<User> users;
+    11	    private List<Message> messages;
+    12	
+    13	    public ChatRoom(String name) {
+    14	        this.name = name;
+    15	        this.users = new ArrayList<>();
+    16	        this.messages = new ArrayList<>();
+    17	    }
+    18	
+    19	    public String getName() {
+    20	        return name;
+
+thinking
+**Outlining key classes and structure**
+exec
+/bin/zsh -lc "nl -ba src/main/java/com/discord/interview/Main.java | sed -n '1,200p'" in /Users/given/IdeaProjects/DiscordInterviewPrepexec
+/bin/zsh -lc "nl -ba src/main/java/com/discord/interview/models/User.java | sed -n '1,220p'" in /Users/given/IdeaProjects/DiscordInterviewPrepexec
+/bin/zsh -lc "nl -ba src/main/java/com/discord/interview/ChatClient.java | sed -n '1,240p'" in /Users/given/IdeaProjects/DiscordInterviewPrepexec
+/bin/zsh -lc "nl -ba src/main/java/com/discord/interview/models/Message.java | sed -n '1,220p'" in /Users/given/IdeaProjects/DiscordInterviewPrep succeeded in 52ms:
+     1	package com.discord.interview.models;
+     2	
+     3	import java.io.Serializable;
+     4	import java.time.LocalDateTime;
+     5	
+     6	public class Message implements Serializable {
+     7	
+     8	    private String content;
+     9	    private User author;
+    10	    private transient LocalDateTime timestamp;
+    11	
+    12	    public Message(String content, User author) {
+    13	        this.content = content;
+    14	        this.author = author;
+    15	        this.timestamp = LocalDateTime.now();
+    16	    }
+    17	
+    18	    public String getContent() {
+    19	        return content;
+    20	    }
+ succeeded in 52ms:
+     1	package com.discord.interview;
+     2	
+     3	public class Main {
+     4	    public static void main(String[] args) {
+     5	        System.out.println("Hello world!!");
+     6	    }
+     7	}
+ succeeded in 52ms:
+     1	package com.discord.interview;
+     2	
+     3	import java.io.BufferedReader;
+     4	import java.io.IOException;
+     5	import java.io.InputStreamReader;
+     6	import java.io.PrintWriter;
+     7	import java.net.Socket;
+     8	
+     9	public class ChatClient {
+    10	
+    11	    private static final String SERVER_ADDRESS = "localhost";
+    12	    private static final int SERVER_PORT = 12345;
+    13	
+    14	    public static void main(String[] args) throws IOException {
+    15	        Socket socket = new Socket(SERVER_ADDRESS, SERVER_PORT);
+    16	        System.out.println("Connected to the chat server");
+    17	
+    18	        BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+    19	        PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
+    20	        BufferedReader consoleReader = new BufferedReader(new InputStreamReader(System.in));
+ succeeded in 52ms:
+     1	package com.discord.interview.models;
+     2	
+     3	import java.io.Serializable;
+     4	
+     5	public class User implements Serializable {
+     6	
+     7	    private String username;
+     8	
+     9	    private String lastChatRoom;
+    10	
+    11	    public User(String username) {
+    12	        this.username = username;
+    13	    }
+    14	
+    15	    public String getUsername() {
+    16	        return username;
+    17	    }
+    18	
+    19	    public void setUsername(String username) {
+    20	        this.username = username;
+
+thinking
+**Planning final architecture explanation**
+codex
+**Architecture Summary**
+This is a single-process, socket-based chat system in Java with a simple client/server split and in-memory state plus file-backed persistence.
+
+- Build/runtime: Maven Java 8 project with no external dependencies in [pom.xml](/Users/given/IdeaProjects/DiscordInterviewPrep/pom.xml).
+- Actual server entrypoint: [ChatServer.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ChatServer.java#L17) (`Main.java` is a placeholder).
+- Client entrypoint: [ChatClient.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ChatClient.java#L14).
+
+**Main Components**
+- `ChatServer`:
+  - Owns global mutable state: connected handlers and chat rooms ([ChatServer.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ChatServer.java#L13)).
+  - Loads chat-room data on startup, ensures `general` exists, saves on JVM shutdown ([ChatServer.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ChatServer.java#L18), [ChatServer.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ChatServer.java#L23)).
+  - Accepts sockets in a loop and starts one thread per client ([ChatServer.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ChatServer.java#L31)).
+
+- `ClientHandler`:
+  - Per-connection controller handling login, command parsing, room membership, and message broadcast ([ClientHandler.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ClientHandler.java#L13)).
+  - Command protocol includes `/help`, `/users`, `/changename`, `/rooms`, `/join`, `/create`, `/last10`, `/quit` ([ClientHandler.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ClientHandler.java#L107)).
+  - Broadcasts only to handlers in same room ([ClientHandler.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ClientHandler.java#L198)).
+
+- `DataManager`:
+  - Serializes/deserializes `List<ChatRoom>` to `data/chat_rooms.dat` via Java object serialization ([DataManager.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/DataManager.java#L10), [DataManager.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/DataManager.java#L12), [DataManager.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/DataManager.java#L20)).
+
+- Domain model:
+  - `ChatRoom` = `name + users + messages` ([ChatRoom.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/models/ChatRoom.java#L7)).
+  - `User` = `username + lastChatRoom` ([User.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/models/User.java#L5)).
+  - `Message` = `content + author + transient timestamp` (timestamp is not persisted) ([Message.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/models/Message.java#L6), [Message.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/models/Message.java#L10)).
+
+**Runtime/Data Flow**
+1. Server starts, loads persisted rooms, listens on `12345`.
+2. Client connects and sends username.
+3. Server reuses existing `User` (if found across rooms) or creates one in `general`.
+4. Handler selects last room or `general`, sends last 10 messages.
+5. Input lines starting with `/` are commands; others are published as room messages.
+6. On disconnect, handler updates user’s `lastChatRoom`, removes user from room.
+7. On server shutdown, all room/user/message state is written to disk.
+
+**Architectural Characteristics**
+- Style: monolithic, stateful, thread-per-connection server.
+- Communication: plain text over raw TCP sockets (no framing/protocol versioning).
+- Persistence scope: entire in-memory room graph snapshot at shutdown only (not per message).
+tokens used
+20,228
+**Architecture Summary**
+This is a single-process, socket-based chat system in Java with a simple client/server split and in-memory state plus file-backed persistence.
+
+- Build/runtime: Maven Java 8 project with no external dependencies in [pom.xml](/Users/given/IdeaProjects/DiscordInterviewPrep/pom.xml).
+- Actual server entrypoint: [ChatServer.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ChatServer.java#L17) (`Main.java` is a placeholder).
+- Client entrypoint: [ChatClient.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ChatClient.java#L14).
+
+**Main Components**
+- `ChatServer`:
+  - Owns global mutable state: connected handlers and chat rooms ([ChatServer.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ChatServer.java#L13)).
+  - Loads chat-room data on startup, ensures `general` exists, saves on JVM shutdown ([ChatServer.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ChatServer.java#L18), [ChatServer.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ChatServer.java#L23)).
+  - Accepts sockets in a loop and starts one thread per client ([ChatServer.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ChatServer.java#L31)).
+
+- `ClientHandler`:
+  - Per-connection controller handling login, command parsing, room membership, and message broadcast ([ClientHandler.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ClientHandler.java#L13)).
+  - Command protocol includes `/help`, `/users`, `/changename`, `/rooms`, `/join`, `/create`, `/last10`, `/quit` ([ClientHandler.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ClientHandler.java#L107)).
+  - Broadcasts only to handlers in same room ([ClientHandler.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/ClientHandler.java#L198)).
+
+- `DataManager`:
+  - Serializes/deserializes `List<ChatRoom>` to `data/chat_rooms.dat` via Java object serialization ([DataManager.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/DataManager.java#L10), [DataManager.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/DataManager.java#L12), [DataManager.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/DataManager.java#L20)).
+
+- Domain model:
+  - `ChatRoom` = `name + users + messages` ([ChatRoom.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/models/ChatRoom.java#L7)).
+  - `User` = `username + lastChatRoom` ([User.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/models/User.java#L5)).
+  - `Message` = `content + author + transient timestamp` (timestamp is not persisted) ([Message.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/models/Message.java#L6), [Message.java](/Users/given/IdeaProjects/DiscordInterviewPrep/src/main/java/com/discord/interview/models/Message.java#L10)).
+
+**Runtime/Data Flow**
+1. Server starts, loads persisted rooms, listens on `12345`.
+2. Client connects and sends username.
+3. Server reuses existing `User` (if found across rooms) or creates one in `general`.
+4. Handler selects last room or `general`, sends last 10 messages.
+5. Input lines starting with `/` are commands; others are published as room messages.
+6. On disconnect, handler updates user’s `lastChatRoom`, removes user from room.
+7. On server shutdown, all room/user/message state is written to disk.
+
+**Architectural Characteristics**
+- Style: monolithic, stateful, thread-per-connection server.
+- Communication: plain text over raw TCP sockets (no framing/protocol versioning).
+- Persistence scope: entire in-memory room graph snapshot at shutdown only (not per message).
