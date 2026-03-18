@@ -36,7 +36,6 @@ public class ClientHandler implements Runnable {
             }
         }
         User newUser = new User(username);
-        ChatServer.getChatRoom("general").addUser(newUser);
         return newUser;
     }
 
@@ -55,7 +54,9 @@ public class ClientHandler implements Runnable {
             } else {
                 this.currentRoom = ChatServer.getChatRoom("general");
             }
-            this.currentRoom.addUser(user);
+            if (!this.currentRoom.getUsers().contains(user)) {
+                this.currentRoom.addUser(user);
+            }
 
             out.println("Welcome back, " + user.getUsername() + "!");
             out.println("You are in the '" + currentRoom.getName() + "' chat room.");
